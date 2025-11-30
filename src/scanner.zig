@@ -8,6 +8,7 @@ const Config = config.Config;
 pub const Scanner = struct {
     allocator: std.mem.Allocator,
     cfg: *const Config,
+    root_dev: ?std.posix.dev_t = null,
 
     pub fn init(allocator: std.mem.Allocator, cfg: *const Config) Scanner {
         return .{
@@ -32,7 +33,12 @@ pub const Scanner = struct {
             root.item_count = 1;
             return root;
         };
-        dir.close();
+        defer dir.close();
+
+        if (self.cfg.stay_on_fs) {
+            const stat = try std.posix.fstat(dir.fd);
+            self.root_dev = stat.dev;
+        }
 
         root.* = DirNode.init(self.allocator, name, true);
         try self.scanDir(root, abs_path);
@@ -64,6 +70,27 @@ pub const Scanner = struct {
             }
 
             if (entry.kind == .directory) {
+                if (self.root_dev) |root_dev| {
+                    var child_dir = std.fs.cwd().openDir(child_path, .{}) catch |err| {
+                        std.debug.print("Error opening {s}: {}\n", .{ child_path, err });
+                        child.flags.read_error = true;
+                        try node.children.append(child);
+                        continue;
+                    };
+                    defer child_dir.close();
+
+                    const child_stat = std.posix.fstat(child_dir.fd) catch |err| {
+                        std.debug.print("Error stat {s}: {}\n", .{ child_path, err });
+                        child.flags.read_error = true;
+                        try node.children.append(child);
+                        continue;
+                    };
+
+                    if (child_stat.dev != root_dev) {
+                        continue;
+                    }
+                }
+
                 try self.scanDir(child, child_path);
             } else {
                 const stat = dir.statFile(entry.name) catch |err| {
