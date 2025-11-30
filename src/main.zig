@@ -346,6 +346,18 @@ pub fn main() !void {
 
     root.sortChildren(.size);
 
+    if (cfg.export_path) |export_path| {
+        const json = try root.toJson(allocator);
+        defer allocator.free(json);
+
+        const file = try std.fs.cwd().createFile(export_path, .{});
+        defer file.close();
+
+        try file.writeAll(json);
+        try stderr.print("Exported to {s}\n", .{export_path});
+        return;
+    }
+
     var app = App.init(allocator, root, &cfg);
     defer app.deinit();
 

@@ -79,6 +79,35 @@ pub const DirNode = struct {
             }.f),
         }
     }
+
+    pub fn toJson(self: *const DirNode, allocator: std.mem.Allocator) ![]const u8 {
+        var buf = std.ArrayList(u8).init(allocator);
+        errdefer buf.deinit();
+        const writer = buf.writer();
+        try writeJson(self, writer);
+        return buf.toOwnedSlice();
+    }
+
+    fn writeJson(node: *const DirNode, writer: anytype) !void {
+        try writer.writeByte('{');
+        try writer.print("\"name\":\"{s}\",\"size\":{d},\"apparent_size\":{d},\"is_dir\":{}", .{
+            node.name,
+            node.size,
+            node.apparent_size,
+            node.is_dir,
+        });
+
+        if (node.children.items.len > 0) {
+            try writer.writeAll(",\"children\":[");
+            for (node.children.items, 0..) |child, i| {
+                if (i > 0) try writer.writeByte(',');
+                try writeJson(child, writer);
+            }
+            try writer.writeByte(']');
+        }
+
+        try writer.writeByte('}');
+    }
 };
 
 pub const SortMode = enum { size, name, count, mtime };
