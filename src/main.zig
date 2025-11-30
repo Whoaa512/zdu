@@ -16,6 +16,15 @@ const Term = struct {
 
     pub fn init() Term {
         const tty = std.io.getStdIn();
+        if (!std.posix.isatty(tty.handle)) {
+            return .{
+                .tty = tty,
+                .orig_termios = null,
+                .width = 80,
+                .height = 24,
+                .is_tty = false,
+            };
+        }
         const orig = std.posix.tcgetattr(tty.handle) catch {
             return .{
                 .tty = tty,
