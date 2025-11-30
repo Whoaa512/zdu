@@ -67,9 +67,17 @@ pub const Scanner = struct {
 
             if (entry.kind == .sym_link) {
                 child.flags.symlink = true;
-            }
-
-            if (entry.kind == .directory) {
+                const stat = dir.statFile(entry.name) catch |err| {
+                    std.debug.print("Error stat {s}: {}\n", .{ child_path, err });
+                    child.flags.read_error = true;
+                    try node.children.append(child);
+                    continue;
+                };
+                child.apparent_size = 0;
+                child.mtime = stat.mtime;
+                child.size = 0;
+                child.item_count = 1;
+            } else if (entry.kind == .directory) {
                 if (self.root_dev) |root_dev| {
                     var child_dir = std.fs.cwd().openDir(child_path, .{}) catch |err| {
                         std.debug.print("Error opening {s}: {}\n", .{ child_path, err });
@@ -90,7 +98,6 @@ pub const Scanner = struct {
                         continue;
                     }
                 }
-
                 try self.scanDir(child, child_path);
             } else {
                 const stat = dir.statFile(entry.name) catch |err| {

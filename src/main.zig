@@ -227,11 +227,14 @@ const App = struct {
                 try self.stdout.print("\x1b[7m", .{});
             }
 
-            if (item.is_dir) {
-                try self.stdout.print("{s: >8}  {s} {s}/\x1b[0m\n", .{ size_str, bar, item.name });
-            } else {
-                try self.stdout.print("{s: >8}  {s} {s}\x1b[0m\n", .{ size_str, bar, item.name });
-            }
+            const suffix: []const u8 = if (item.flags.symlink)
+                "@"
+            else if (item.is_dir)
+                "/"
+            else
+                "";
+
+            try self.stdout.print("{s: >8}  {s} {s}{s}\x1b[0m\n", .{ size_str, bar, item.name, suffix });
         }
 
         if (items.len == 0) {
