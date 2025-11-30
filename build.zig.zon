@@ -1,12 +1,7 @@
 .{
     .name = "zdu",
     .version = "0.1.0",
-    .dependencies = .{
-        .vaxis = .{
-            .url = "git+https://github.com/rockorager/libvaxis#v0.1.3",
-            .hash = "vaxis-0.1.3-placeholder",
-        },
-    },
+    .dependencies = .{},
     .paths = .{
         "build.zig",
         "build.zig.zon",
